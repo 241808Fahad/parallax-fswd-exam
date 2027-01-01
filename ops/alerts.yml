@@ -1,0 +1,19 @@
+groups:
+  - name: parallax_alerts
+    rules:
+      - alert: LossOfRedundancy
+        expr: count(up{job="parallax"} == 1) < 2
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Loss of API replica redundancy"
+          description: "Fewer than 2 PARALLAX API replicas (east/west) are healthy for 15s. Inspect container logs and health checks; restore the stopped replica and verify count == 2 for recovery."
+      - alert: DegradedUserExperience
+        expr: histogram_quantile(0.95, sum(rate(parallax_http_seconds_bucket[1m])) by (le)) > 0.5
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Degraded p95 HTTP latency"
+          description: "95th percentile HTTP latency exceeded 500 ms over a 1m window for 30s. Inspect Redis cache hit rate, DB locks, and replica CPU/memory."
